@@ -172,6 +172,7 @@ final class SubgraphTest extends TestCase
             /** @var list<array{string, array<mixed>}> */
             public array $records = [];
 
+            /** @param array<mixed> $context */
             public function log($level, \Stringable|string $message, array $context = []): void
             {
                 $this->records[] = [(string) $message, $context];
