@@ -1,0 +1,35 @@
+{
+    "name": "tkotosz/graphql-federation",
+    "description": "Schema-first GraphQL Federation v2 subgraphs on webonyx/graphql-php: your SDL as written, an explicit resolver map, _service and _entities",
+    "type": "library",
+    "keywords": [
+        "graphql",
+        "federation",
+        "subgraph",
+        "webonyx",
+        "schema-first"
+    ],
+    "license": "MIT",
+    "require": {
+        "php": ">=8.4",
+        "psr/log": "^2.0 || ^3.0",
+        "webonyx/graphql-php": "^15.0"
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^2.4",
+        "phpunit/phpunit": "^13.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "Tkotosz\\GraphQLFederation\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tkotosz\\GraphQLFederation\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
