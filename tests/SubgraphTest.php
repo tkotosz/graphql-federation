@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tkotosz\GraphQLFederation\Tests;
 
+use GraphQL\Error\UserError;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\AbstractLogger;
 use Tkotosz\GraphQLFederation\InvalidSubgraph;
 use Tkotosz\GraphQLFederation\Subgraph;
 
@@ -168,16 +168,7 @@ final class SubgraphTest extends TestCase
 
     public function testAFailingResolverIsLoggedAndHiddenFromTheClient(): void
     {
-        $logger = new class extends AbstractLogger {
-            /** @var list<array{string, array<mixed>}> */
-            public array $records = [];
-
-            /** @param array<mixed> $context */
-            public function log($level, \Stringable|string $message, array $context = []): void
-            {
-                $this->records[] = [(string) $message, $context];
-            }
-        };
+        $logger = new RecordingLogger();
         $subgraph = new Subgraph(
             'type Query { broken: String }',
             ['Query.broken' => static fn (): never => throw new \RuntimeException('database password in a message')],
@@ -190,6 +181,27 @@ final class SubgraphTest extends TestCase
         self::assertStringNotContainsString('password', (string) json_encode($result));
         self::assertCount(1, $logger->records);
         self::assertInstanceOf(\RuntimeException::class, $logger->records[0][1]['exception'] ?? null);
+    }
+
+    public function testErrorsMeantForTheClientReachItAndAreNotLogged(): void
+    {
+        $logger = new RecordingLogger();
+        $subgraph = new Subgraph(
+            'type Query { forbidden: String } type Thing @key(fields: "id") { id: ID! }',
+            ['Query.forbidden' => static fn (): never => throw new UserError('Not allowed.')],
+            ['Thing' => static fn (array $key): array => $key],
+            $logger,
+        );
+
+        $forbidden = $subgraph->execute('{ forbidden }');
+        $notAnEntity = $subgraph->execute(
+            'query($r: [_Any!]!) { _entities(representations: $r) { __typename } }',
+            ['r' => [['__typename' => 'Other']]],
+        );
+
+        self::assertSame('Not allowed.', self::dig($forbidden, 'errors', 0, 'message'));
+        self::assertSame('"Other" is not an entity of this subgraph.', self::dig($notAnEntity, 'errors', 0, 'message'));
+        self::assertSame([], $logger->records);
     }
 
     /** The value at a path in nested arrays, or null when the path is not there. */

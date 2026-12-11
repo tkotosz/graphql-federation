@@ -81,8 +81,10 @@ final class Subgraph
     }
 
     /**
-     * Runs one operation. Errors from resolvers are logged with their exception and reach the
-     * client without internal details, as "Internal server error".
+     * Runs one operation. An exception from a resolver reaches the client as "Internal server
+     * error" and is logged with the exception, unless it is meant for the client (a
+     * `GraphQL\Error\UserError`, or any `GraphQL\Error\ClientAware` exception whose
+     * `isClientSafe()` is true): then the client gets its message and nothing is logged.
      *
      * @param array<string, mixed>|null $variables
      * @param mixed $context given to every resolver and reference resolver
@@ -93,7 +95,7 @@ final class Subgraph
         $result = GraphQL::executeQuery($this->schema, $query, null, $context, $variables, $operationName, $this->resolveField(...));
         $result->setErrorsHandler(function (array $errors, callable $formatter): array {
             foreach ($errors as $error) {
-                if ($error->getPrevious() !== null) {
+                if (!$error->isClientSafe()) {
                     $this->logger->error('GraphQL resolver failed: ' . $error->getMessage(), ['exception' => $error->getPrevious()]);
                 }
             }

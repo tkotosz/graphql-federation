@@ -110,6 +110,10 @@ request data.
 An exception thrown by a resolver is logged through the PSR-3 logger given as `logger:`, with
 the exception, and the client gets `Internal server error` without the details.
 
+To show the client a message, throw `GraphQL\Error\UserError` (or any exception implementing
+`GraphQL\Error\ClientAware` whose `isClientSafe()` returns `true`): the client gets its message,
+and nothing is logged.
+
 `schema()` returns the executable `GraphQL\Type\Schema` (your SDL plus the federation
 definitions and fields), for tools that need it.
 
