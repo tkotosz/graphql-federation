@@ -130,6 +130,15 @@ definitions and fields), for tools that need it.
 - The query root type is named `Query`: a schema renaming it (`schema { query: RootQuery }`)
   gets no `_service` field.
 
+## Development
+
+```sh
+composer install
+vendor/bin/phpunit                 # the tests, and the README's examples
+vendor/bin/phpstan analyse         # level max
+vendor/bin/phpcs                   # code style (PSR-12); vendor/bin/phpcbf fixes it
+```
+
 ## License
 
 MIT
