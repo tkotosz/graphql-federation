@@ -62,7 +62,7 @@ final class Subgraph
     ) {
         $document = Parser::parse($sdl);
         $entities = self::entityTypeNames($document);
-        $this->schema = self::buildSchema($sdl, $document, $entities);
+        $this->schema = self::buildSchema($document, $entities);
         $this->checkResolvers();
         $this->checkReferences($entities);
         $this->fieldResolvers = $resolvers + $this->federationResolvers();
@@ -153,14 +153,16 @@ final class Subgraph
     }
 
     /** @param list<string> $entities */
-    private static function buildSchema(string $sdl, DocumentNode $document, array $entities): Schema
+    private static function buildSchema(DocumentNode $document, array $entities): Schema
     {
         // A subgraph that only contributes entities has no Query type of its own; it gets one
         // here, before building, so that it becomes the schema's query root.
         $hasQuery = self::hasQueryType($document);
-        $schema = BuildSchema::build(
-            $sdl . "\n" . FederationDefinitions::missingFrom($document) . ($hasQuery ? '' : "\ntype Query { _service: _Service! }"),
-        );
+        $definitions = $document->definitions->merge(FederationDefinitions::missingFrom($document));
+        if (!$hasQuery) {
+            $definitions = $definitions->merge(Parser::parse('type Query { _service: _Service! }')->definitions);
+        }
+        $schema = BuildSchema::buildAST(new DocumentNode(['definitions' => $definitions]));
 
         $fields = $hasQuery ? ['_service: _Service!'] : [];
         $extension = '';
