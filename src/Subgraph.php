@@ -56,6 +56,8 @@ final class Subgraph
      *        property).
      * @throws InvalidSubgraph when a resolver or reference names something the schema lacks,
      *         or an entity type has no reference resolver
+     * @throws Error when the SDL is not valid GraphQL (a `GraphQL\Error\SyntaxError` when it
+     *         does not parse)
      */
     public function __construct(
         private readonly string $sdl,

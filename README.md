@@ -90,6 +90,8 @@ The second query is what the gateway sends when another subgraph's field returns
 The constructor checks both maps against the schema and throws `InvalidSubgraph` for a
 resolver of a field that doesn't exist, a reference resolver for a type that isn't an entity,
 or an entity without a reference resolver, so a typo fails at start-up, not at the first query.
+An SDL that isn't valid GraphQL throws webonyx/graphql-php's `GraphQL\Error\Error` (or its
+`SyntaxError`).
 
 ### Serving it
 
@@ -125,6 +127,8 @@ definitions and fields), for tools that need it.
   `@link(import:)` is not supported.
 - Entities are object types (including `@interfaceObject` types). A `@key` on an interface
   type is accepted in the schema, but `_entities` does not resolve interfaces.
+- The query root type is named `Query`: a schema renaming it (`schema { query: RootQuery }`)
+  gets no `_service` field.
 
 ## License
 
