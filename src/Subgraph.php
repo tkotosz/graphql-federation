@@ -12,7 +12,10 @@ use GraphQL\GraphQL;
 use GraphQL\Language\AST\BooleanValueNode;
 use GraphQL\Language\AST\DirectiveNode;
 use GraphQL\Language\AST\DocumentNode;
+use GraphQL\Language\AST\NodeList;
 use GraphQL\Language\AST\ObjectTypeDefinitionNode;
+use GraphQL\Language\AST\ObjectTypeExtensionNode;
+use GraphQL\Language\AST\TypeDefinitionNode;
 use GraphQL\Language\Parser;
 use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Definition\ResolveInfo;
@@ -60,7 +63,7 @@ final class Subgraph
         private readonly array $references = [],
         private readonly LoggerInterface $logger = new NullLogger(),
     ) {
-        $document = Parser::parse($sdl);
+        $document = self::withDefinitionsForExtendedTypes(Parser::parse($sdl));
         $entities = self::entityTypeNames($document);
         $this->schema = self::buildSchema($document, $entities);
         $this->checkResolvers();
@@ -152,6 +155,38 @@ final class Subgraph
         ];
     }
 
+    /**
+     * A subgraph may extend a type it does not define (`extend type Book @key(fields: "id")`):
+     * another subgraph defines it. For the executable schema, the first extension of such a
+     * type becomes its definition; any further extensions of it stay extensions.
+     */
+    private static function withDefinitionsForExtendedTypes(DocumentNode $document): DocumentNode
+    {
+        $defined = [];
+        foreach ($document->definitions as $definition) {
+            if ($definition instanceof TypeDefinitionNode) {
+                $defined[$definition->getName()->value] = true;
+            }
+        }
+
+        $definitions = [];
+        foreach ($document->definitions as $definition) {
+            if ($definition instanceof ObjectTypeExtensionNode && !isset($defined[$definition->name->value])) {
+                $defined[$definition->name->value] = true;
+                $definition = new ObjectTypeDefinitionNode([
+                    'name' => $definition->name,
+                    'interfaces' => $definition->interfaces,
+                    'directives' => $definition->directives,
+                    'fields' => $definition->fields,
+                    'loc' => $definition->loc,
+                ]);
+            }
+            $definitions[] = $definition;
+        }
+
+        return new DocumentNode(['definitions' => new NodeList($definitions)]);
+    }
+
     /** @param list<string> $entities */
     private static function buildSchema(DocumentNode $document, array $entities): Schema
     {
@@ -188,23 +223,26 @@ final class Subgraph
         return false;
     }
 
-    /** @return list<string> the object types this subgraph resolves: a `@key` that is not a stub */
+    /**
+     * @return list<string> the object types this subgraph resolves: a `@key` that is not a stub,
+     *         on the type's definition or on an extension of it
+     */
     private static function entityTypeNames(DocumentNode $document): array
     {
         $names = [];
         foreach ($document->definitions as $definition) {
-            if (!$definition instanceof ObjectTypeDefinitionNode) {
+            if (!$definition instanceof ObjectTypeDefinitionNode && !$definition instanceof ObjectTypeExtensionNode) {
                 continue;
             }
             foreach ($definition->directives as $directive) {
                 if ($directive->name->value === 'key' && !self::isStub($directive)) {
-                    $names[] = $definition->name->value;
+                    $names[$definition->name->value] = true;
                     break;
                 }
             }
         }
 
-        return $names;
+        return array_keys($names);
     }
 
     /** `@key(..., resolvable: false)` marks a reference to an entity another subgraph resolves. */

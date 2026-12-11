@@ -111,6 +111,44 @@ final class SubgraphTest extends TestCase
         self::assertSame(['data' => ['__type' => ['possibleTypes' => [['name' => 'Mine']]]]], $union);
     }
 
+    public function testATypeOnlyExtendedHereCanBeAnEntity(): void
+    {
+        $sdl = <<<'SDL'
+            extend schema @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@key", "@external"])
+            extend type Query { topReview: Review }
+            type Review { body: String! }
+            extend type Book @key(fields: "id") { id: ID! @external reviews: [Review!]! }
+            SDL;
+        $subgraph = new Subgraph(
+            $sdl,
+            ['Query.topReview' => static fn (): array => ['body' => 'Great']],
+            ['Book' => static fn (array $key): array => $key + ['reviews' => [['body' => 'Great']]]],
+        );
+
+        $result = $subgraph->execute(
+            'query($r: [_Any!]!) { topReview { body } _service { sdl } _entities(representations: $r) { ... on Book { reviews { body } } } }',
+            ['r' => [['__typename' => 'Book', 'id' => '1']]],
+        );
+
+        self::assertSame(['data' => [
+            'topReview' => ['body' => 'Great'],
+            '_service' => ['sdl' => $sdl],
+            '_entities' => [['reviews' => [['body' => 'Great']]]],
+        ]], $result);
+    }
+
+    public function testAKeyOnAnExtensionMakesTheTypeAnEntity(): void
+    {
+        $subgraph = new Subgraph(
+            'type Query { thing: Thing } type Thing { id: ID! } extend type Thing @key(fields: "id") extend type Thing @key(fields: "id")',
+            references: ['Thing' => static fn (array $key): array => $key],
+        );
+
+        $union = $subgraph->execute('{ __type(name: "_Entity") { possibleTypes { name } } }');
+
+        self::assertSame(['data' => ['__type' => ['possibleTypes' => [['name' => 'Thing']]]]], $union);
+    }
+
     public function testTheFederationDirectivesCanBeUsedWithoutDefiningThem(): void
     {
         $sdl = <<<'SDL'

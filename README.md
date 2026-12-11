@@ -84,6 +84,8 @@ The second query is what the gateway sends when another subgraph's field returns
   `__typename` added.
 - A type whose `@key` has `resolvable: false` is a reference to another subgraph's entity: it
   needs no reference resolver.
+- An entity can also be written as `extend type Book @key(fields: "id") { … }`, with or without
+  a `type Book` in the same SDL.
 
 The constructor checks both maps against the schema and throws `InvalidSubgraph` for a
 resolver of a field that doesn't exist, a reference resolver for a type that isn't an entity,
