@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tkotosz\GraphQLFederation\Tests;
 
 use GraphQL\Error\UserError;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tkotosz\GraphQLFederation\InvalidSubgraph;
 use Tkotosz\GraphQLFederation\Subgraph;
@@ -36,6 +37,16 @@ final class SubgraphTest extends TestCase
 
         self::assertSame(['data' => ['_service' => ['sdl' => self::SDL]]], $result);
         self::assertSame(self::SDL, $this->things()->sdl());
+    }
+
+    public function testEntitiesRefusesARepresentationWithoutATypename(): void
+    {
+        $result = $this->things()->execute(
+            'query($r: [_Any!]!) { _entities(representations: $r) { __typename } }',
+            ['r' => [['id' => '1']]],
+        );
+
+        self::assertSame('An entity representation needs a __typename.', self::dig($result, 'errors', 0, 'message'));
     }
 
     public function testEntitiesResolvesKnownKeysAndNullForUnknownOnes(): void
@@ -180,12 +191,30 @@ final class SubgraphTest extends TestCase
         self::assertSame($sdl, self::dig($subgraph->execute('{ _service { sdl } }'), 'data', '_service', 'sdl'));
     }
 
-    public function testAResolverForAFieldTheSchemaLacksIsRefused(): void
+    public function testADirectiveTheSdlDefinesDoesNotHideTheOthersOrATypeOfTheSameName(): void
+    {
+        $sdl = "directive @key(fields: FieldSet!, resolvable: Boolean = true) repeatable on OBJECT | INTERFACE\nscalar FieldSet\ntype shareable { name: String }\ntype Query { thing: Thing @shareable s: shareable }\ntype Thing @key(fields: \"id\") { id: ID! }";
+
+        $subgraph = new Subgraph($sdl, references: ['Thing' => static fn (array $key): array => $key]);
+
+        self::assertNotNull($subgraph->schema()->getDirective('shareable'));
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function resolverKeysThatNameNoField(): iterable
+    {
+        yield 'a missing field' => ['Query.missing'];
+        yield 'a type without a field' => ['Query'];
+        yield 'more than type and field' => ['Query.hello.extra'];
+    }
+
+    #[DataProvider('resolverKeysThatNameNoField')]
+    public function testAResolverKeyThatNamesNoFieldIsRefused(string $key): void
     {
         $this->expectException(InvalidSubgraph::class);
-        $this->expectExceptionMessage('A resolver is given for "Query.missing", but the schema has no such field.');
+        $this->expectExceptionMessage(sprintf('A resolver is given for "%s", but the schema has no such field.', $key));
 
-        new Subgraph('type Query { hello: String }', ['Query.missing' => static fn (): string => '']);
+        new Subgraph('type Query { hello: String }', [$key => static fn (): string => '']);
     }
 
     public function testAReferenceResolverForATypeThatIsNotAnEntityIsRefused(): void
@@ -218,6 +247,7 @@ final class SubgraphTest extends TestCase
         self::assertSame('Internal server error', self::dig($result, 'errors', 0, 'message'));
         self::assertStringNotContainsString('password', (string) json_encode($result));
         self::assertCount(1, $logger->records);
+        self::assertSame('GraphQL resolver failed: database password in a message', $logger->records[0][0]);
         self::assertInstanceOf(\RuntimeException::class, $logger->records[0][1]['exception'] ?? null);
     }
 
