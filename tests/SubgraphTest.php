@@ -10,6 +10,8 @@ use PHPUnit\Framework\TestCase;
 use Tkotosz\GraphQLFederation\InvalidSubgraph;
 use Tkotosz\GraphQLFederation\Subgraph;
 
+use function Safe\json_encode;
+
 final class SubgraphTest extends TestCase
 {
     private const string SDL = <<<'SDL'
@@ -241,7 +243,9 @@ final class SubgraphTest extends TestCase
     public function testAResolverKeyThatNamesNoFieldIsRefused(string $key): void
     {
         $this->expectException(InvalidSubgraph::class);
-        $this->expectExceptionMessage(sprintf('A resolver is given for "%s", but the schema has no such field.', $key));
+        $this->expectExceptionMessageIsOrContains(
+            sprintf('A resolver is given for "%s", but the schema has no such field.', $key),
+        );
 
         new Subgraph('type Query { hello: String }', [$key => static fn (): string => '']);
     }
@@ -249,7 +253,7 @@ final class SubgraphTest extends TestCase
     public function testAReferenceResolverForATypeThatIsNotAnEntityIsRefused(): void
     {
         $this->expectException(InvalidSubgraph::class);
-        $this->expectExceptionMessage(
+        $this->expectExceptionMessageIsOrContains(
             'A reference resolver is given for "Thing", but it is not an entity of this subgraph',
         );
 
@@ -262,7 +266,7 @@ final class SubgraphTest extends TestCase
     public function testAnEntityWithoutAReferenceResolverIsRefused(): void
     {
         $this->expectException(InvalidSubgraph::class);
-        $this->expectExceptionMessage(
+        $this->expectExceptionMessageIsOrContains(
             '"Thing" is an entity (it has a resolvable @key) but no reference resolver loads it.',
         );
 
@@ -281,7 +285,7 @@ final class SubgraphTest extends TestCase
         $result = $subgraph->execute('{ broken }');
 
         self::assertSame('Internal server error', self::dig($result, 'errors', 0, 'message'));
-        self::assertStringNotContainsString('password', (string) json_encode($result));
+        self::assertStringNotContainsString('password', json_encode($result));
         self::assertCount(1, $logger->records);
         self::assertSame('GraphQL resolver failed: database password in a message', $logger->records[0][0]);
         self::assertInstanceOf(\RuntimeException::class, $logger->records[0][1]['exception'] ?? null);
