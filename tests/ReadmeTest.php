@@ -18,7 +18,11 @@ final class ReadmeTest extends TestCase
 
         $script = tempnam(sys_get_temp_dir(), 'readme');
         self::assertIsString($script);
-        file_put_contents($script, str_replace("require 'vendor/autoload.php';", 'require ' . var_export(dirname(__DIR__) . '/vendor/autoload.php', true) . ';', $blocks[1]));
+        file_put_contents($script, str_replace(
+            "require 'vendor/autoload.php';",
+            'require ' . var_export(dirname(__DIR__) . '/vendor/autoload.php', true) . ';',
+            $blocks[1],
+        ));
         try {
             exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($script) . ' 2>&1', $output, $status);
         } finally {

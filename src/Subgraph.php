@@ -95,13 +95,28 @@ final class Subgraph
      * @param mixed $context given to every resolver and reference resolver
      * @return array<string, mixed> the response: `data` and, when something failed, `errors`
      */
-    public function execute(string $query, ?array $variables = null, ?string $operationName = null, mixed $context = null): array
-    {
-        $result = GraphQL::executeQuery($this->schema, $query, null, $context, $variables, $operationName, $this->resolveField(...));
+    public function execute(
+        string $query,
+        ?array $variables = null,
+        ?string $operationName = null,
+        mixed $context = null,
+    ): array {
+        $result = GraphQL::executeQuery(
+            $this->schema,
+            $query,
+            null,
+            $context,
+            $variables,
+            $operationName,
+            $this->resolveField(...),
+        );
         $result->setErrorsHandler(function (array $errors, callable $formatter): array {
             foreach ($errors as $error) {
                 if (!$error->isClientSafe()) {
-                    $this->logger->error('GraphQL resolver failed: ' . $error->getMessage(), ['exception' => $error->getPrevious()]);
+                    $this->logger->error(
+                        'GraphQL resolver failed: ' . $error->getMessage(),
+                        ['exception' => $error->getPrevious()],
+                    );
                 }
             }
 
@@ -146,7 +161,8 @@ final class Subgraph
                         throw new Error('An entity representation needs a __typename.');
                     }
                     $type = $representation['__typename'];
-                    $reference = $references[$type] ?? throw new Error(sprintf('"%s" is not an entity of this subgraph.', $type));
+                    $reference = $references[$type]
+                        ?? throw new Error(sprintf('"%s" is not an entity of this subgraph.', $type));
                     /** @var array<string, mixed> $representation an _Any input object: string keys */
                     $entity = $reference($representation, $context);
 
@@ -265,7 +281,10 @@ final class Subgraph
             [$typeName, $fieldName] = array_pad(explode('.', $key, 2), 2, '');
             $type = $this->schema->getType($typeName);
             if (!$type instanceof ObjectType || !$type->hasField($fieldName)) {
-                throw new InvalidSubgraph(sprintf('A resolver is given for "%s", but the schema has no such field.', $key));
+                throw new InvalidSubgraph(sprintf(
+                    'A resolver is given for "%s", but the schema has no such field.',
+                    $key,
+                ));
             }
         }
     }
@@ -275,12 +294,19 @@ final class Subgraph
     {
         foreach (array_keys($this->references) as $type) {
             if (!in_array($type, $entities, true)) {
-                throw new InvalidSubgraph(sprintf('A reference resolver is given for "%s", but it is not an entity of this subgraph (an object type with a resolvable @key).', $type));
+                throw new InvalidSubgraph(sprintf(
+                    'A reference resolver is given for "%s", but it is not an entity of this subgraph'
+                    . ' (an object type with a resolvable @key).',
+                    $type,
+                ));
             }
         }
         foreach ($entities as $type) {
             if (!array_key_exists($type, $this->references)) {
-                throw new InvalidSubgraph(sprintf('"%s" is an entity (it has a resolvable @key) but no reference resolver loads it.', $type));
+                throw new InvalidSubgraph(sprintf(
+                    '"%s" is an entity (it has a resolvable @key) but no reference resolver loads it.',
+                    $type,
+                ));
             }
         }
     }

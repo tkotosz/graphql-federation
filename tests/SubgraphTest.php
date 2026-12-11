@@ -13,7 +13,8 @@ use Tkotosz\GraphQLFederation\Subgraph;
 final class SubgraphTest extends TestCase
 {
     private const string SDL = <<<'SDL'
-        extend schema @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@key", "@shareable"])
+        extend schema
+            @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@key", "@shareable"])
         type Thing @key(fields: "id") { id: ID! name: String! }
         type Query { things: [Thing!]! }
         type Mutation { rename(id: ID!, name: String!): Thing! }
@@ -25,9 +26,16 @@ final class SubgraphTest extends TestCase
             self::SDL,
             [
                 'Query.things' => static fn (): array => [['id' => '1', 'name' => 'one']],
-                'Mutation.rename' => static fn (mixed $root, array $args, mixed $context): array => ['id' => $args['id'], 'name' => self::text($args['name']) . self::text($context)],
+                'Mutation.rename' => static fn (mixed $root, array $args, mixed $context): array => [
+                    'id' => $args['id'],
+                    'name' => self::text($args['name']) . self::text($context),
+                ],
             ],
-            ['Thing' => static fn (array $key, mixed $context): ?array => $key['id'] === '1' ? ['id' => '1', 'name' => 'one' . self::text($context)] : null],
+            [
+                'Thing' => static fn (array $key, mixed $context): ?array => $key['id'] === '1'
+                    ? ['id' => '1', 'name' => 'one' . self::text($context)]
+                    : null,
+            ],
         );
     }
 
@@ -57,7 +65,10 @@ final class SubgraphTest extends TestCase
             context: '!',
         );
 
-        self::assertSame(['data' => ['_entities' => [['__typename' => 'Thing', 'id' => '1', 'name' => 'one!'], null]]], $result);
+        self::assertSame(
+            ['data' => ['_entities' => [['__typename' => 'Thing', 'id' => '1', 'name' => 'one!'], null]]],
+            $result,
+        );
     }
 
     public function testEntitiesRefusesATypeThatIsNotAnEntityOfThisSubgraph(): void
@@ -95,7 +106,10 @@ final class SubgraphTest extends TestCase
 
     public function testASubgraphWithOnlyEntitiesGetsAQueryType(): void
     {
-        $subgraph = new Subgraph('type Thing @key(fields: "id") { id: ID! }', references: ['Thing' => static fn (array $key): array => $key]);
+        $subgraph = new Subgraph(
+            'type Thing @key(fields: "id") { id: ID! }',
+            references: ['Thing' => static fn (array $key): array => $key],
+        );
 
         $fields = array_keys($subgraph->schema()->getQueryType()?->getFields() ?? []);
 
@@ -113,7 +127,8 @@ final class SubgraphTest extends TestCase
     public function testReferenceStubsAreNotEntitiesAndNeedNoReferenceResolver(): void
     {
         $subgraph = new Subgraph(
-            'type Query { mine: Mine } type Mine @key(fields: "id") { id: ID! other: Other } type Other @key(fields: "id", resolvable: false) { id: ID! }',
+            'type Query { mine: Mine } type Mine @key(fields: "id") { id: ID! other: Other }'
+            . ' type Other @key(fields: "id", resolvable: false) { id: ID! }',
             references: ['Mine' => static fn (array $key): array => $key],
         );
 
@@ -137,7 +152,8 @@ final class SubgraphTest extends TestCase
         );
 
         $result = $subgraph->execute(
-            'query($r: [_Any!]!) { topReview { body } _service { sdl } _entities(representations: $r) { ... on Book { reviews { body } } } }',
+            'query($r: [_Any!]!) { topReview { body } _service { sdl }'
+            . ' _entities(representations: $r) { ... on Book { reviews { body } } } }',
             ['r' => [['__typename' => 'Book', 'id' => '1']]],
         );
 
@@ -151,7 +167,8 @@ final class SubgraphTest extends TestCase
     public function testAKeyOnAnExtensionMakesTheTypeAnEntity(): void
     {
         $subgraph = new Subgraph(
-            'type Query { thing: Thing } type Thing { id: ID! } extend type Thing @key(fields: "id") extend type Thing @key(fields: "id")',
+            'type Query { thing: Thing } type Thing { id: ID! }'
+            . ' extend type Thing @key(fields: "id") extend type Thing @key(fields: "id")',
             references: ['Thing' => static fn (array $key): array => $key],
         );
 
@@ -163,8 +180,14 @@ final class SubgraphTest extends TestCase
     public function testTheFederationDirectivesCanBeUsedWithoutDefiningThem(): void
     {
         $sdl = <<<'SDL'
-            extend schema @link(url: "https://specs.apollo.dev/federation/v2.9", import: ["@key", "@external", "@requires", "@provides", "@shareable", "@tag", "@inaccessible", "@override", "@authenticated", "@context", "@fromContext", "@cost", "@listSize"])
-            type Query { products(first: Int @cost(weight: 1)): [Product!]! @shareable @authenticated @listSize(slicingArguments: ["first"]) }
+            extend schema @link(url: "https://specs.apollo.dev/federation/v2.9", import: [
+              "@key", "@external", "@requires", "@provides", "@shareable", "@tag", "@inaccessible", "@override",
+              "@authenticated", "@context", "@fromContext", "@cost", "@listSize"
+            ])
+            type Query {
+              products(first: Int @cost(weight: 1)): [Product!]!
+                @shareable @authenticated @listSize(slicingArguments: ["first"])
+            }
             type Product @key(fields: "upc") @key(fields: "sku") {
               upc: String!
               sku: String! @tag(name: "public")
@@ -174,7 +197,10 @@ final class SubgraphTest extends TestCase
               secret: String @inaccessible
               maker: Maker @provides(fields: "name")
             }
-            type Maker @context(name: "maker") { name: String @external models(maker: String @fromContext(field: "$maker { name }")): [String] }
+            type Maker @context(name: "maker") {
+              name: String @external
+              models(maker: String @fromContext(field: "$maker { name }")): [String]
+            }
             SDL;
 
         $subgraph = new Subgraph($sdl, references: ['Product' => static fn (array $key): array => $key]);
@@ -184,7 +210,8 @@ final class SubgraphTest extends TestCase
 
     public function testDefinitionsTheSdlHasItselfAreNotAddedAgain(): void
     {
-        $sdl = "directive @key(fields: FieldSet!, resolvable: Boolean = true) repeatable on OBJECT | INTERFACE\nscalar FieldSet\ntype Query { thing: Thing }\ntype Thing @key(fields: \"id\") { id: ID! }";
+        $sdl = "directive @key(fields: FieldSet!, resolvable: Boolean = true) repeatable on OBJECT | INTERFACE\n"
+            . "scalar FieldSet\ntype Query { thing: Thing }\ntype Thing @key(fields: \"id\") { id: ID! }";
 
         $subgraph = new Subgraph($sdl, references: ['Thing' => static fn (array $key): array => $key]);
 
@@ -193,7 +220,9 @@ final class SubgraphTest extends TestCase
 
     public function testADirectiveTheSdlDefinesDoesNotHideTheOthersOrATypeOfTheSameName(): void
     {
-        $sdl = "directive @key(fields: FieldSet!, resolvable: Boolean = true) repeatable on OBJECT | INTERFACE\nscalar FieldSet\ntype shareable { name: String }\ntype Query { thing: Thing @shareable s: shareable }\ntype Thing @key(fields: \"id\") { id: ID! }";
+        $sdl = "directive @key(fields: FieldSet!, resolvable: Boolean = true) repeatable on OBJECT | INTERFACE\n"
+            . "scalar FieldSet\ntype shareable { name: String }\n"
+            . "type Query { thing: Thing @shareable s: shareable }\ntype Thing @key(fields: \"id\") { id: ID! }";
 
         $subgraph = new Subgraph($sdl, references: ['Thing' => static fn (array $key): array => $key]);
 
@@ -220,15 +249,22 @@ final class SubgraphTest extends TestCase
     public function testAReferenceResolverForATypeThatIsNotAnEntityIsRefused(): void
     {
         $this->expectException(InvalidSubgraph::class);
-        $this->expectExceptionMessage('A reference resolver is given for "Thing", but it is not an entity of this subgraph');
+        $this->expectExceptionMessage(
+            'A reference resolver is given for "Thing", but it is not an entity of this subgraph',
+        );
 
-        new Subgraph('type Query { thing: Thing } type Thing { id: ID! }', references: ['Thing' => static fn (array $key): array => $key]);
+        new Subgraph(
+            'type Query { thing: Thing } type Thing { id: ID! }',
+            references: ['Thing' => static fn (array $key): array => $key],
+        );
     }
 
     public function testAnEntityWithoutAReferenceResolverIsRefused(): void
     {
         $this->expectException(InvalidSubgraph::class);
-        $this->expectExceptionMessage('"Thing" is an entity (it has a resolvable @key) but no reference resolver loads it.');
+        $this->expectExceptionMessage(
+            '"Thing" is an entity (it has a resolvable @key) but no reference resolver loads it.',
+        );
 
         new Subgraph('type Query { thing: Thing } type Thing @key(fields: "id") { id: ID! }');
     }

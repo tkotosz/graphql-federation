@@ -39,18 +39,29 @@ final class FederationDefinitions
         directive @external on OBJECT | FIELD_DEFINITION
         directive @extends on OBJECT | INTERFACE
         directive @shareable repeatable on OBJECT | FIELD_DEFINITION
-        directive @tag(name: String!) repeatable on FIELD_DEFINITION | OBJECT | INTERFACE | UNION | ARGUMENT_DEFINITION | SCALAR | ENUM | ENUM_VALUE | INPUT_OBJECT | INPUT_FIELD_DEFINITION | SCHEMA
-        directive @inaccessible on FIELD_DEFINITION | OBJECT | INTERFACE | UNION | ARGUMENT_DEFINITION | SCALAR | ENUM | ENUM_VALUE | INPUT_OBJECT | INPUT_FIELD_DEFINITION
+        directive @tag(name: String!) repeatable on
+            | FIELD_DEFINITION | OBJECT | INTERFACE | UNION | ARGUMENT_DEFINITION | SCALAR | ENUM | ENUM_VALUE
+            | INPUT_OBJECT | INPUT_FIELD_DEFINITION | SCHEMA
+        directive @inaccessible on
+            | FIELD_DEFINITION | OBJECT | INTERFACE | UNION | ARGUMENT_DEFINITION | SCALAR | ENUM | ENUM_VALUE
+            | INPUT_OBJECT | INPUT_FIELD_DEFINITION
         directive @override(from: String!, label: String) on FIELD_DEFINITION
         directive @composeDirective(name: String!) repeatable on SCHEMA
         directive @interfaceObject on OBJECT
         directive @authenticated on FIELD_DEFINITION | OBJECT | INTERFACE | SCALAR | ENUM
-        directive @requiresScopes(scopes: [[federation__Scope!]!]!) on FIELD_DEFINITION | OBJECT | INTERFACE | SCALAR | ENUM
+        directive @requiresScopes(scopes: [[federation__Scope!]!]!) on
+            | FIELD_DEFINITION | OBJECT | INTERFACE | SCALAR | ENUM
         directive @policy(policies: [[federation__Policy!]!]!) on FIELD_DEFINITION | OBJECT | INTERFACE | SCALAR | ENUM
         directive @context(name: String!) repeatable on INTERFACE | OBJECT | UNION
         directive @fromContext(field: federation__ContextFieldValue) on ARGUMENT_DEFINITION
-        directive @cost(weight: Int!) on ARGUMENT_DEFINITION | ENUM | FIELD_DEFINITION | INPUT_FIELD_DEFINITION | OBJECT | SCALAR
-        directive @listSize(assumedSize: Int, slicingArguments: [String!], sizedFields: [String!], requireOneSlicingArgument: Boolean = true) on FIELD_DEFINITION
+        directive @cost(weight: Int!) on
+            | ARGUMENT_DEFINITION | ENUM | FIELD_DEFINITION | INPUT_FIELD_DEFINITION | OBJECT | SCALAR
+        directive @listSize(
+            assumedSize: Int,
+            slicingArguments: [String!],
+            sizedFields: [String!],
+            requireOneSlicingArgument: Boolean = true,
+        ) on FIELD_DEFINITION
         GRAPHQL;
 
     /** @return list<DefinitionNode&Node> the definitions the document does not have itself */
