@@ -30,6 +30,7 @@ final class FederationDefinitions
             'link__Purpose' => 'enum link__Purpose { SECURITY EXECUTION }',
             'federation__Scope' => 'scalar federation__Scope',
             'federation__Policy' => 'scalar federation__Policy',
+            'federation__ContextFieldValue' => 'scalar federation__ContextFieldValue',
             '_Service' => 'type _Service { sdl: String! }',
             '@link' => 'directive @link(url: String!, as: String, for: link__Purpose, import: [link__Import]) repeatable on SCHEMA',
             '@key' => 'directive @key(fields: FieldSet!, resolvable: Boolean = true) repeatable on OBJECT | INTERFACE',
@@ -46,6 +47,10 @@ final class FederationDefinitions
             '@authenticated' => 'directive @authenticated on FIELD_DEFINITION | OBJECT | INTERFACE | SCALAR | ENUM',
             '@requiresScopes' => 'directive @requiresScopes(scopes: [[federation__Scope!]!]!) on FIELD_DEFINITION | OBJECT | INTERFACE | SCALAR | ENUM',
             '@policy' => 'directive @policy(policies: [[federation__Policy!]!]!) on FIELD_DEFINITION | OBJECT | INTERFACE | SCALAR | ENUM',
+            '@context' => 'directive @context(name: String!) repeatable on INTERFACE | OBJECT | UNION',
+            '@fromContext' => 'directive @fromContext(field: federation__ContextFieldValue) on ARGUMENT_DEFINITION',
+            '@cost' => 'directive @cost(weight: Int!) on ARGUMENT_DEFINITION | ENUM | FIELD_DEFINITION | INPUT_FIELD_DEFINITION | OBJECT | SCALAR',
+            '@listSize' => 'directive @listSize(assumedSize: Int, slicingArguments: [String!], sizedFields: [String!], requireOneSlicingArgument: Boolean = true) on FIELD_DEFINITION',
         ];
     }
 

@@ -15,8 +15,8 @@ Gateway, …) needs from a subgraph:
 - **`_entities`** loads the entities other subgraphs point to, through one reference resolver
   per entity type.
 - **The federation directives** (`@key`, `@shareable`, `@external`, `@requires`, `@provides`,
-  `@tag`, `@inaccessible`, `@override`, `@authenticated`, …) can be used without defining
-  them; definitions your SDL has itself are kept.
+  `@tag`, `@inaccessible`, `@override`, `@authenticated`, `@context`, `@cost`, …) can be used
+  without defining them; definitions your SDL has itself are kept.
 
 It needs no framework: give it the request's query and variables, send back the array it
 returns. Its dependencies are webonyx/graphql-php and psr/log.

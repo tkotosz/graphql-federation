@@ -114,8 +114,8 @@ final class SubgraphTest extends TestCase
     public function testTheFederationDirectivesCanBeUsedWithoutDefiningThem(): void
     {
         $sdl = <<<'SDL'
-            extend schema @link(url: "https://specs.apollo.dev/federation/v2.5", import: ["@key", "@external", "@requires", "@provides", "@shareable", "@tag", "@inaccessible", "@override", "@authenticated"])
-            type Query { products: [Product!]! @shareable @authenticated }
+            extend schema @link(url: "https://specs.apollo.dev/federation/v2.9", import: ["@key", "@external", "@requires", "@provides", "@shareable", "@tag", "@inaccessible", "@override", "@authenticated", "@context", "@fromContext", "@cost", "@listSize"])
+            type Query { products(first: Int @cost(weight: 1)): [Product!]! @shareable @authenticated @listSize(slicingArguments: ["first"]) }
             type Product @key(fields: "upc") @key(fields: "sku") {
               upc: String!
               sku: String! @tag(name: "public")
@@ -125,7 +125,7 @@ final class SubgraphTest extends TestCase
               secret: String @inaccessible
               maker: Maker @provides(fields: "name")
             }
-            type Maker { name: String @external }
+            type Maker @context(name: "maker") { name: String @external models(maker: String @fromContext(field: "$maker { name }")): [String] }
             SDL;
 
         $subgraph = new Subgraph($sdl, references: ['Product' => static fn (array $key): array => $key]);
