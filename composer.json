@@ -21,6 +21,7 @@
         "phpstan/phpstan-phpunit": "^2.1",
         "phpstan/phpstan-strict-rules": "^2.1",
         "phpunit/phpunit": "^13.5",
+        "slevomat/coding-standard": "^8.32",
         "squizlabs/php_codesniffer": "^4.0",
         "thecodingmachine/phpstan-safe-rule": "^1.5",
         "thecodingmachine/safe": "^3.5"
@@ -36,6 +37,9 @@
         }
     },
     "config": {
-        "sort-packages": true
+        "sort-packages": true,
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": false
+        }
     }
 }

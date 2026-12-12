@@ -7,6 +7,7 @@ namespace Tkotosz\GraphQLFederation\Tests;
 use GraphQL\Error\UserError;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Tkotosz\GraphQLFederation\InvalidSubgraph;
 use Tkotosz\GraphQLFederation\Subgraph;
 
@@ -278,7 +279,7 @@ final class SubgraphTest extends TestCase
         $logger = new RecordingLogger();
         $subgraph = new Subgraph(
             'type Query { broken: String }',
-            ['Query.broken' => static fn (): never => throw new \RuntimeException('database password in a message')],
+            ['Query.broken' => static fn (): never => throw new RuntimeException('database password in a message')],
             logger: $logger,
         );
 
@@ -288,7 +289,7 @@ final class SubgraphTest extends TestCase
         self::assertStringNotContainsString('password', json_encode($result));
         self::assertCount(1, $logger->records);
         self::assertSame('GraphQL resolver failed: database password in a message', $logger->records[0][0]);
-        self::assertInstanceOf(\RuntimeException::class, $logger->records[0][1]['exception'] ?? null);
+        self::assertInstanceOf(RuntimeException::class, $logger->records[0][1]['exception'] ?? null);
     }
 
     public function testErrorsMeantForTheClientReachItAndAreNotLogged(): void
